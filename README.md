@@ -79,8 +79,10 @@ The frontend calls this API by its reachable address (LAN IP, Tailscale host, or
 # The API's own canonical URL (used for generated links)
 APP_URL=http://192.168.1.50:8080
 
-# Frontend origin(s) that call the API (comma-separated)
-CORS_ALLOWED_ORIGINS=https://personal-expense.abdullah-alaswad.link
+# Frontend origin(s) that call the API (comma-separated). Include every origin
+# the frontend is opened from (subdomain/LAN/Tailscale), e.g.:
+# CORS_ALLOWED_ORIGINS=https://family-tree.abdullah-alaswad.link,http://192.168.1.50:3000,http://your-server.tailnet.ts.net:3000
+CORS_ALLOWED_ORIGINS=http://localhost:3000
 
 # Only when a reverse proxy terminates TLS in front of the app
 TRUSTED_PROXIES=

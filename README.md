@@ -23,19 +23,19 @@ Every list query and every record action is scoped to `User::allowedFamilyIds()`
 
 ```bash
 cp .env.example .env
-# Edit .env: set APP_URL, CORS_ALLOWED_ORIGINS, DB passwords, and ports as needed.
-
-docker compose build
-docker compose run --rm --no-deps app php artisan key:generate --show
-docker compose run --rm --no-deps app php artisan jwt:secret --show
-# Paste the printed APP_KEY and JWT_SECRET values into .env, then:
-
-docker compose up -d
-docker compose ps        # wait until db is healthy and app is up
+# Edit .env: set DB passwords, APP_URL, CORS_ALLOWED_ORIGINS, APP_KEY, JWT_SECRET.
+docker compose up -d --build
 docker compose exec app php artisan db:seed
 ```
 
 The API is now at **http://localhost:8080/api/v1** (or your `APP_PORT`).
+
+Generate values for `APP_KEY` and `JWT_SECRET` (paste into `.env` before `up`, or set them and recreate the app container):
+
+```bash
+docker compose run --rm --no-deps app php artisan key:generate --show
+docker compose run --rm --no-deps app php artisan jwt:secret --show
+```
 
 - The app container runs Apache on host port `${APP_PORT}` (default `8080`) → container port 80.
 - MySQL is internal to the Compose network (`db:3306`) and not published to the host.

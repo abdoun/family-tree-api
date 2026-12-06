@@ -1,5 +1,6 @@
 services:
   app:
+    image: family-tree-api:local
     build: .
     container_name: family-tree-api
     restart: unless-stopped

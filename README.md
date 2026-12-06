@@ -23,34 +23,31 @@ Every list query and every record action is scoped to `User::allowedFamilyIds()`
 
 ```bash
 cp .env.example .env
-# set APP_KEY and JWT_SECRET in .env (see below), then:
-docker-compose up -d --build
-docker-compose exec app php artisan db:seed
+# Edit .env: set APP_URL, CORS_ALLOWED_ORIGINS, DB passwords, and ports as needed.
+
+docker compose build
+docker compose run --rm --no-deps app php artisan key:generate --show
+docker compose run --rm --no-deps app php artisan jwt:secret --show
+# Paste the printed APP_KEY and JWT_SECRET values into .env, then:
+
+docker compose up -d
+docker compose exec app php artisan db:seed
 ```
 
-Generate secrets (paste the output into `.env`, then recreate the app):
-
-```bash
-docker-compose run --rm app php artisan key:generate --show
-docker-compose run --rm app php artisan jwt:secret --show
-# edit .env with the printed values, then:
-docker-compose up -d --force-recreate app
-```
-
-The API is now at **http://localhost:8080/api/v1**.
+The API is now at **http://localhost:8080/api/v1** (or your `APP_PORT`).
 
 - The app container runs Apache on host port `${APP_PORT}` (default `8080`) → container port 80.
 - MySQL is exposed on host port `${DB_HOST_PORT}` (default `3307`, since 3306 is often already used) and reachable inside Compose as `db:3306`. Both host ports are configured in `.env`.
 - `php artisan migrate --force` runs automatically when the app container starts. Seeding is a one-time manual step.
-- The image contains the app code (no source bind-mount). After code changes, rebuild with `docker-compose up -d --build`.
+- The image contains the app code (no source bind-mount). After code changes, rebuild with `docker compose up -d --build`.
 
 Useful commands:
 
 ```bash
-docker-compose logs -f app
-docker-compose exec app php artisan test
-docker-compose down          # containers removed, database volume kept
-docker-compose down -v       # also removes the database volume
+docker compose logs -f app
+docker compose exec app php artisan migrate:status
+docker compose down          # containers removed, database volume kept
+docker compose down -v       # also removes the database volume
 ```
 
 ## Local Apache vhost (without Docker)

@@ -16,6 +16,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # Serve Laravel's public directory and allow its .htaccess rewrites.
 # This vhost also forwards the Authorization header for Bearer JWT tokens.
 COPY family-tree-api.vhost.conf /etc/apache2/sites-available/000-default.conf
+RUN sed -i 's|/var/www/html/family-tree-api/public|/var/www/html/public|g' /etc/apache2/sites-available/000-default.conf \
+    && sed -i 's|ServerName family-tree-api|ServerName localhost|g' /etc/apache2/sites-available/000-default.conf
 
 WORKDIR /var/www/html
 

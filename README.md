@@ -38,7 +38,7 @@ docker compose exec app php artisan db:seed
 The API is now at **http://localhost:8080/api/v1** (or your `APP_PORT`).
 
 - The app container runs Apache on host port `${APP_PORT}` (default `8080`) → container port 80.
-- MySQL is exposed on host port `${DB_HOST_PORT}` (default `3307`, since 3306 is often already used) and reachable inside Compose as `db:3306`. Both host ports are configured in `.env`.
+- MySQL is internal to the Compose network (`db:3306`) and not published to the host.
 - `php artisan migrate --force` runs automatically when the app container starts. Seeding is a one-time manual step.
 - The image contains the app code (no source bind-mount). After code changes, rebuild with `docker compose up -d --build`.
 
@@ -107,10 +107,9 @@ Restart the app/container after changing these values.
 | Variable | Purpose |
 | --- | --- |
 | `APP_NAME`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | Standard Laravel app settings. `APP_URL` must match the URL you call (include `APP_PORT` for Docker). |
-| `APP_PORT`, `DB_HOST_PORT` | Host ports mapped by Docker Compose to the app (80) and MySQL (3306). Defaults: `8080` and `3307`. |
+| `APP_PORT` | Host port mapped by Docker Compose to the app (container port 80). Default: `8080`. |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins allowed by CORS. `*` allows all (development only). |
 | `TRUSTED_PROXIES` | Comma-separated proxy IPs/CIDRs (or `*`) whose forwarded headers are trusted. Empty when accessed directly. |
-| `APP_MEMORY_LIMIT`, `DB_MEMORY_LIMIT` | Maximum memory for the app and MySQL containers. Defaults: `256M` and `512M`. |
 | `APP_KEY` | Laravel encryption key — generate with `php artisan key:generate`. |
 | `JWT_SECRET` | HMAC secret used to sign JWTs — generate with `php artisan jwt:secret`. Never commit it. |
 | `JWT_TTL` | Token lifetime in minutes (default `60`). |

@@ -5,16 +5,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootsecret}
-      MYSQL_DATABASE: ${DB_DATABASE:-family_tree_db}
-      MYSQL_USER: ${DB_USERNAME:-family_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
-    ports:
-      - "${DB_HOST_PORT:-3307}:3306"
-    mem_limit: ${DB_MEMORY_LIMIT:-512m}
+    mem_limit: 512m
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p${DB_ROOT_PASSWORD:-rootsecret}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -37,13 +30,11 @@ services:
     environment:
       DB_CONNECTION: mysql
       DB_HOST: db
-      DB_PORT: 3306
       DB_DATABASE: "${DB_DATABASE}"
       DB_USERNAME: "${DB_USERNAME}"
       DB_PASSWORD: "${DB_PASSWORD}"
     ports:
       - "${APP_PORT:-8080}:80"
-    mem_limit: ${APP_MEMORY_LIMIT:-256m}
 
 volumes:
   db-data:

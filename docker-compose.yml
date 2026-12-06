@@ -5,6 +5,11 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootsecret}
+      MYSQL_DATABASE: ${DB_DATABASE:-family_tree_db}
+      MYSQL_USER: ${DB_USERNAME:-family_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
     mem_limit: 512m
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]

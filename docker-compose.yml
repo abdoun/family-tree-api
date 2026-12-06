@@ -10,7 +10,8 @@ services:
       MYSQL_DATABASE: ${DB_DATABASE:-family_tree_db}
       MYSQL_USER: ${DB_USERNAME:-family_user}
       MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
-    mem_limit: 512m
+    # Tuned for a small dataset (see docker/mysql/my.cnf).
+    mem_limit: 256m
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       interval: 10s
@@ -19,6 +20,7 @@ services:
       start_period: 60s
     volumes:
       - db-data:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/tuning.cnf:ro
 
   app:
     build:

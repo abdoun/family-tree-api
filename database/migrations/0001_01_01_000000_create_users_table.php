@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->string('password');
-            $table->enum('role', ['super', 'basic'])->default('basic');
+            $table->enum('role', ['super', 'editor'])->default('editor');
             // Foreign key is added once the families table exists.
             $table->unsignedBigInteger('family_id')->nullable();
             $table->boolean('is_active')->default(true);

@@ -17,12 +17,12 @@ class PersonPolicyTest extends TestCase
     {
         $super = User::factory()->super()->create();
         $family = Family::factory()->create(['owner_id' => $super->id]);
-        $basic = User::factory()->assignedTo($family)->create();
+        $editor = User::factory()->assignedTo($family)->create();
         $otherFamily = Family::factory()->create(['owner_id' => User::factory()->super()->create()->id]);
         $person = Person::factory()->create(['family_id' => $family->id]);
         $otherPerson = Person::factory()->create(['family_id' => $otherFamily->id]);
 
-        foreach ([$super, $basic] as $admin) {
+        foreach ([$super, $editor] as $admin) {
             $this->assertTrue(Gate::forUser($admin)->allows('view', $person));
             $this->assertTrue(Gate::forUser($admin)->allows('create', [Person::class, $family]));
             $this->assertTrue(Gate::forUser($admin)->allows('update', $person));
@@ -35,7 +35,7 @@ class PersonPolicyTest extends TestCase
         }
     }
 
-    public function test_unassigned_basic_admin_cannot_view_any_person(): void
+    public function test_unassigned_editor_cannot_view_any_person(): void
     {
         $super = User::factory()->super()->create();
         $family = Family::factory()->create(['owner_id' => $super->id]);

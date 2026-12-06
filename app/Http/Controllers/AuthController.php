@@ -17,7 +17,7 @@ class AuthController extends Controller
     {
         $user = User::create([
             ...$request->validated(),
-            'role' => 'basic',
+            'role' => 'editor',
         ]);
 
         return (new UserResource($user))->response()->setStatusCode(201);

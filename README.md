@@ -6,8 +6,9 @@ A small REST API for family trees. Authentication is stateless JWT (`tymon/jwt-a
 
 | Role | Capabilities |
 | --- | --- |
-| `super` | Owns one or more families. Creates/edits/deletes those families, manages their `basic` admins, and CRUDs persons in them. |
-| `basic` | Belongs to one family (`users.family_id`). Reads that family and CRUDs its persons. Cannot manage families or admins. |
+| `super` | Owns one or more families. Creates/edits/deletes those families, manages their admins, and CRUDs persons in them. |
+| `editor` | Belongs to one family (`users.family_id`). Reads that family and CRUDs its persons. Cannot manage families or admins. |
+| `reader` | Belongs to one family (`users.family_id`). Read-only access to that family, its tree, and its persons. Cannot create/update/delete anything. |
 
 Every list query and every record action is scoped to `User::allowedFamilyIds()`. Cross-family record access returns **404** (so an admin cannot confirm another family exists); insufficient role returns **403**. Family deletion cascades persons; detaching a family sets its admins' `family_id` to `null`.
 
@@ -111,7 +112,7 @@ All endpoints are prefixed with `/api/v1`. Everything except `register` and `log
 
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
-| POST | `/register` | public | Create an unassigned `basic` admin. |
+| POST | `/register` | public | Create an unassigned `editor` admin. |
 | POST | `/login` | public | Exchange email/password for a JWT. |
 | POST | `/logout` | authenticated | Stateless logout; client discards the token. |
 | GET | `/me` | authenticated | Current admin. |
@@ -141,6 +142,6 @@ The seeder creates `super@example.com` (owns "Doe Family"), `admin@example.com` 
 php artisan test
 ```
 
-44 PHPUnit feature tests cover authentication, CORS headers, family isolation, role denials, validation, policy matrices, and the family tree endpoint.
+49 PHPUnit feature tests cover authentication, CORS headers, family isolation, role denials, reader read-only access, validation, policy matrices, and the family tree endpoint.
 
 > Tests use the database configured in `.env` and run `migrate:fresh` on it — **do not run them against a database holding data you want to keep**.

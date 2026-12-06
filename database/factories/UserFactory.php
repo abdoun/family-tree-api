@@ -28,7 +28,7 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => 'basic',
+            'role' => 'editor',
             'family_id' => null,
             'is_active' => true,
         ];
@@ -37,6 +37,11 @@ class UserFactory extends Factory
     public function super(): static
     {
         return $this->state(fn (array $attributes) => ['role' => 'super']);
+    }
+
+    public function reader(): static
+    {
+        return $this->state(fn (array $attributes) => ['role' => 'reader']);
     }
 
     public function assignedTo(Family|int $family): static

@@ -34,7 +34,7 @@ class User extends Authenticatable implements JWTSubject
     }
 
     /**
-     * The family this admin belongs to (basic admins).
+     * The family this admin belongs to (editor/reader admins).
      */
     public function family(): BelongsTo
     {
@@ -59,11 +59,16 @@ class User extends Authenticatable implements JWTSubject
         return $this->role === 'super';
     }
 
+    public function isReader(): bool
+    {
+        return $this->role === 'reader';
+    }
+
     /**
      * The families the given user is allowed to access.
      *
-     * Super admins own families; basic admins belong to exactly one family.
-     * An unassigned basic admin has no access to any family.
+     * Super admins own families; editor/reader admins belong to exactly one family.
+     * An unassigned admin has no access to any family.
      *
      * @return array<int, int>
      */
@@ -73,7 +78,7 @@ class User extends Authenticatable implements JWTSubject
             return $this->ownedFamilies()->pluck('id')->map(fn ($id): int => (int) $id)->all();
         }
 
-        if ($this->role === 'basic' && $this->family_id !== null) {
+        if (in_array($this->role, ['editor', 'reader'], true) && $this->family_id !== null) {
             return [(int) $this->family_id];
         }
 

@@ -34,10 +34,12 @@ class UserController extends Controller
     {
         $this->authorize('create', User::class);
 
+        $data = $request->validated();
+
         /** @var User $user */
         $user = User::create([
-            ...$request->validated(),
-            'role' => 'basic',
+            ...$data,
+            'role' => $data['role'] ?? 'editor',
         ]);
 
         return (new UserResource($user->load('family')))->response()->setStatusCode(201);

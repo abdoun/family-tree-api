@@ -28,19 +28,19 @@ class FamilyPolicyTest extends TestCase
         $this->assertFalse(Gate::forUser($otherSuper)->allows('delete', $family));
     }
 
-    public function test_basic_admin_can_view_the_assigned_family_but_not_manage_it(): void
+    public function test_editor_can_view_the_assigned_family_but_not_manage_it(): void
     {
         $super = User::factory()->super()->create();
         $family = Family::factory()->create(['owner_id' => $super->id]);
-        $basic = User::factory()->assignedTo($family)->create();
+        $editor = User::factory()->assignedTo($family)->create();
 
-        $this->assertTrue(Gate::forUser($basic)->allows('view', $family));
-        $this->assertFalse(Gate::forUser($basic)->allows('create', Family::class));
-        $this->assertFalse(Gate::forUser($basic)->allows('update', $family));
-        $this->assertFalse(Gate::forUser($basic)->allows('delete', $family));
+        $this->assertTrue(Gate::forUser($editor)->allows('view', $family));
+        $this->assertFalse(Gate::forUser($editor)->allows('create', Family::class));
+        $this->assertFalse(Gate::forUser($editor)->allows('update', $family));
+        $this->assertFalse(Gate::forUser($editor)->allows('delete', $family));
     }
 
-    public function test_unassigned_basic_admin_cannot_view_any_family(): void
+    public function test_unassigned_editor_cannot_view_any_family(): void
     {
         $super = User::factory()->super()->create();
         $family = Family::factory()->create(['owner_id' => $super->id]);

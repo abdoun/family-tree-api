@@ -10,7 +10,7 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_register_creates_an_unassigned_basic_admin_and_returns_201(): void
+    public function test_register_creates_an_unassigned_editor_and_returns_201(): void
     {
         $payload = [
             'name' => 'Jane Doe',
@@ -22,10 +22,10 @@ class AuthTest extends TestCase
         $response = $this->postJson('/api/v1/register', $payload);
 
         $response->assertCreated()
-            ->assertJsonPath('data.role', 'basic')
+            ->assertJsonPath('data.role', 'editor')
             ->assertJsonPath('data.family_id', null);
 
-        $this->assertDatabaseHas('users', ['email' => 'jane@example.com', 'role' => 'basic']);
+        $this->assertDatabaseHas('users', ['email' => 'jane@example.com', 'role' => 'editor']);
         $this->assertSame([], User::where('email', 'jane@example.com')->firstOrFail()->allowedFamilyIds());
     }
 

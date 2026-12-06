@@ -24,11 +24,11 @@ class FamilyAccessTest extends TestCase
             ->assertJsonMissing(['id' => $otherFamily->id]);
     }
 
-    public function test_basic_admin_lists_only_the_family_they_belong_to(): void
+    public function test_editor_lists_only_the_family_they_belong_to(): void
     {
         [$super, $family] = $this->createIsolatedFamilies();
-        $basic = User::factory()->assignedTo($family)->create();
-        $this->authenticate($basic);
+        $editor = User::factory()->assignedTo($family)->create();
+        $this->authenticate($editor);
 
         $this->getJson('/api/v1/families')
             ->assertOk()
@@ -36,7 +36,20 @@ class FamilyAccessTest extends TestCase
             ->assertJsonPath('data.0.id', $family->id);
     }
 
-    public function test_unassigned_basic_admin_sees_no_families(): void
+    public function test_reader_can_view_their_family_and_tree_but_not_modify(): void
+    {
+        [$super, $family] = $this->createIsolatedFamilies();
+        $reader = User::factory()->reader()->assignedTo($family)->create();
+        $this->authenticate($reader);
+
+        $this->getJson('/api/v1/families')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $family->id);
+        $this->getJson("/api/v1/families/{$family->id}")->assertOk();
+        $this->getJson("/api/v1/families/{$family->id}/tree")->assertOk();
+        $this->putJson("/api/v1/families/{$family->id}", ['name' => 'Nope'])->assertForbidden();
+        $this->deleteJson("/api/v1/families/{$family->id}")->assertForbidden();
+    }
+
+    public function test_unassigned_editor_sees_no_families(): void
     {
         $this->authenticate(User::factory()->create());
 
@@ -53,7 +66,7 @@ class FamilyAccessTest extends TestCase
         $this->getJson("/api/v1/families/{$otherFamily->id}")->assertNotFound();
     }
 
-    public function test_basic_admin_cannot_view_another_admins_family_returns_404(): void
+    public function test_editor_cannot_view_another_admins_family_returns_404(): void
     {
         [, $family, , $otherFamily] = $this->createIsolatedFamilies();
         $this->authenticate(User::factory()->assignedTo($family)->create());
@@ -61,7 +74,7 @@ class FamilyAccessTest extends TestCase
         $this->getJson("/api/v1/families/{$otherFamily->id}")->assertNotFound();
     }
 
-    public function test_basic_admin_cannot_create_a_family_returns_403(): void
+    public function test_editor_cannot_create_a_family_returns_403(): void
     {
         [, $family] = $this->createIsolatedFamilies();
         $this->authenticate(User::factory()->assignedTo($family)->create());
@@ -72,7 +85,7 @@ class FamilyAccessTest extends TestCase
         $this->assertDatabaseMissing('families', ['name' => 'Unauthorized Family']);
     }
 
-    public function test_basic_admin_cannot_update_a_family_returns_403(): void
+    public function test_editor_cannot_update_a_family_returns_403(): void
     {
         [, $family] = $this->createIsolatedFamilies();
         $this->authenticate(User::factory()->assignedTo($family)->create());

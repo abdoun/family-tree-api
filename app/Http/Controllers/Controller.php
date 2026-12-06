@@ -12,7 +12,7 @@ abstract class Controller
     /**
      * The families the given user is allowed to access.
      *
-     * A super admin owns families; a basic admin belongs to exactly one family.
+     * A super admin owns families; an editor/reader belongs to exactly one family.
      *
      * @return array<int, int>
      */

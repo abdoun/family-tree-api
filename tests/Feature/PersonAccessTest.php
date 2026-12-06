@@ -24,10 +24,10 @@ class PersonAccessTest extends TestCase
             ->assertJsonMissing(['id' => $otherPerson->id]);
     }
 
-    public function test_basic_admin_lists_only_persons_from_their_own_family(): void
+    public function test_editor_lists_only_persons_from_their_own_family(): void
     {
-        [, , $basic, , $person] = $this->createIsolatedPersons();
-        $this->authenticate($basic);
+        [, , $editor, , $person] = $this->createIsolatedPersons();
+        $this->authenticate($editor);
 
         $this->getJson('/api/v1/persons')
             ->assertOk()
@@ -37,24 +37,24 @@ class PersonAccessTest extends TestCase
 
     public function test_filtering_persons_by_another_family_returns_403(): void
     {
-        [, , $basic, $otherFamily] = $this->createIsolatedPersons();
-        $this->authenticate($basic);
+        [, , $editor, $otherFamily] = $this->createIsolatedPersons();
+        $this->authenticate($editor);
 
         $this->getJson("/api/v1/persons?family_id={$otherFamily->id}")->assertForbidden();
     }
 
     public function test_cannot_view_person_from_another_family_returns_404(): void
     {
-        [, , $basic, , , $otherPerson] = $this->createIsolatedPersons();
-        $this->authenticate($basic);
+        [, , $editor, , , $otherPerson] = $this->createIsolatedPersons();
+        $this->authenticate($editor);
 
         $this->getJson("/api/v1/persons/{$otherPerson->id}")->assertNotFound();
     }
 
-    public function test_basic_admin_creates_a_person_in_their_own_family(): void
+    public function test_editor_creates_a_person_in_their_own_family(): void
     {
-        [, $family, $basic] = $this->createIsolatedPersons();
-        $this->authenticate($basic);
+        [, $family, $editor] = $this->createIsolatedPersons();
+        $this->authenticate($editor);
 
         $response = $this->postJson('/api/v1/persons', [
             'family_id' => $family->id,
@@ -66,19 +66,19 @@ class PersonAccessTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('data.name', 'Baby Doe')
             ->assertJsonPath('data.family_id', $family->id)
-            ->assertJsonPath('data.created_by', $basic->id);
+            ->assertJsonPath('data.created_by', $editor->id);
 
         $this->assertDatabaseHas('persons', [
             'name' => 'Baby Doe',
             'family_id' => $family->id,
-            'created_by' => $basic->id,
+            'created_by' => $editor->id,
         ]);
     }
 
     public function test_cannot_create_a_person_in_another_family_returns_404(): void
     {
-        [, , $basic, $otherFamily] = $this->createIsolatedPersons();
-        $this->authenticate($basic);
+        [, , $editor, $otherFamily] = $this->createIsolatedPersons();
+        $this->authenticate($editor);
 
         $this->postJson('/api/v1/persons', [
             'family_id' => $otherFamily->id,
@@ -91,8 +91,8 @@ class PersonAccessTest extends TestCase
 
     public function test_rejects_parent_from_another_family_with_422(): void
     {
-        [, $family, $basic, , , $otherPerson] = $this->createIsolatedPersons();
-        $this->authenticate($basic);
+        [, $family, $editor, , , $otherPerson] = $this->createIsolatedPersons();
+        $this->authenticate($editor);
 
         $this->postJson('/api/v1/persons', [
             'family_id' => $family->id,
@@ -105,8 +105,8 @@ class PersonAccessTest extends TestCase
 
     public function test_cannot_update_person_from_another_family_returns_404(): void
     {
-        [, , $basic, , , $otherPerson] = $this->createIsolatedPersons();
-        $this->authenticate($basic);
+        [, , $editor, , , $otherPerson] = $this->createIsolatedPersons();
+        $this->authenticate($editor);
 
         $this->putJson("/api/v1/persons/{$otherPerson->id}", ['name' => 'Hijacked'])
             ->assertNotFound();
@@ -116,8 +116,8 @@ class PersonAccessTest extends TestCase
 
     public function test_cannot_delete_person_from_another_family_returns_404(): void
     {
-        [, , $basic, , , $otherPerson] = $this->createIsolatedPersons();
-        $this->authenticate($basic);
+        [, , $editor, , , $otherPerson] = $this->createIsolatedPersons();
+        $this->authenticate($editor);
 
         $this->deleteJson("/api/v1/persons/{$otherPerson->id}")->assertNotFound();
 
@@ -126,8 +126,8 @@ class PersonAccessTest extends TestCase
 
     public function test_rejects_self_as_parent_with_422(): void
     {
-        [, , $basic, , $person] = $this->createIsolatedPersons();
-        $this->authenticate($basic);
+        [, , $editor, , $person] = $this->createIsolatedPersons();
+        $this->authenticate($editor);
 
         $this->putJson("/api/v1/persons/{$person->id}", ['parent_id' => $person->id])
             ->assertUnprocessable()
@@ -144,6 +144,39 @@ class PersonAccessTest extends TestCase
             ->assertJsonValidationErrors(['family_id', 'name', 'gender']);
     }
 
+    public function test_reader_can_view_persons_in_their_family_but_cannot_write(): void
+    {
+        [$super, $family, , $otherFamily, $person] = $this->createIsolatedPersons();
+        $reader = User::factory()->reader()->assignedTo($family)->create();
+        $this->authenticate($reader);
+
+        $this->getJson('/api/v1/persons')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $person->id);
+        $this->getJson("/api/v1/persons/{$person->id}")->assertOk();
+
+        $this->postJson('/api/v1/persons', [
+            'family_id' => $family->id,
+            'name' => 'Blocked',
+            'gender' => 'm',
+        ])->assertForbidden();
+
+        $this->putJson("/api/v1/persons/{$person->id}", ['name' => 'Changed'])->assertForbidden();
+        $this->deleteJson("/api/v1/persons/{$person->id}")->assertForbidden();
+
+        $this->assertDatabaseMissing('persons', ['name' => 'Blocked']);
+        $this->assertModelExists($person);
+        $this->assertDatabaseHas('persons', ['id' => $person->id, 'name' => $person->name]);
+    }
+
+    public function test_reader_cannot_access_persons_from_another_family(): void
+    {
+        [, , , , , $otherPerson] = $this->createIsolatedPersons();
+        $family = Family::factory()->create(['owner_id' => User::factory()->super()->create()->id]);
+        $reader = User::factory()->reader()->assignedTo($family)->create();
+        $this->authenticate($reader);
+
+        $this->getJson("/api/v1/persons/{$otherPerson->id}")->assertNotFound();
+    }
+
     /**
      * @return array{User, Family, User, Family, Person, Person}
      */
@@ -151,12 +184,12 @@ class PersonAccessTest extends TestCase
     {
         $super = User::factory()->super()->create();
         $family = Family::factory()->create(['owner_id' => $super->id]);
-        $basic = User::factory()->assignedTo($family)->create();
+        $editor = User::factory()->assignedTo($family)->create();
 
         $otherFamily = Family::factory()->create(['owner_id' => User::factory()->super()->create()->id]);
         $person = Person::factory()->create(['family_id' => $family->id]);
         $otherPerson = Person::factory()->create(['family_id' => $otherFamily->id]);
 
-        return [$super, $family, $basic, $otherFamily, $person, $otherPerson];
+        return [$super, $family, $editor, $otherFamily, $person, $otherPerson];
     }
 }

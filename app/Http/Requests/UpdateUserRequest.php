@@ -26,6 +26,7 @@ class UpdateUserRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($target)],
             'password' => ['sometimes', 'required', 'string', 'min:8', 'confirmed'],
+            'role' => ['sometimes', 'string', 'in:editor,reader'],
             'family_id' => ['sometimes', 'nullable', 'integer', 'exists:families,id'],
             'is_active' => ['sometimes', 'boolean'],
         ];

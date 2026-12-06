@@ -26,21 +26,35 @@ class PersonPolicy
 
     public function create(User $user, Family $family): Response
     {
-        return $user->canAccessFamily($family)
-            ? Response::allow()
-            : Response::denyAsNotFound();
+        if (! $user->canAccessFamily($family)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $user->isReader()
+            ? Response::deny('Read-only admins cannot create persons.')
+            : Response::allow();
     }
 
     public function update(User $user, Person $person): Response
     {
-        return $user->canAccessFamily($person->family_id)
-            ? Response::allow()
-            : Response::denyAsNotFound();
+        if (! $user->canAccessFamily($person->family_id)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $user->isReader()
+            ? Response::deny('Read-only admins cannot modify persons.')
+            : Response::allow();
     }
 
     public function delete(User $user, Person $person): Response
     {
-        return $this->update($user, $person);
+        if (! $user->canAccessFamily($person->family_id)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $user->isReader()
+            ? Response::deny('Read-only admins cannot delete persons.')
+            : Response::allow();
     }
 
     public function restore(User $user, Person $person): Response

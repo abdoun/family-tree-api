@@ -1,2 +1,146 @@
-# family-tree-api
-Family tree backend applicaiton as RestFULL API
+# Family Tree API
+
+A small REST API for family trees. Authentication is stateless JWT (`tymon/jwt-auth`); there are no session, cache, job, or token tables — only `users`, `families`, and `persons`.
+
+## Access model
+
+| Role | Capabilities |
+| --- | --- |
+| `super` | Owns one or more families. Creates/edits/deletes those families, manages their `basic` admins, and CRUDs persons in them. |
+| `basic` | Belongs to one family (`users.family_id`). Reads that family and CRUDs its persons. Cannot manage families or admins. |
+
+Every list query and every record action is scoped to `User::allowedFamilyIds()`. Cross-family record access returns **404** (so an admin cannot confirm another family exists); insufficient role returns **403**. Family deletion cascades persons; detaching a family sets its admins' `family_id` to `null`.
+
+## Requirements
+
+- PHP **8.4.28** (pinned exactly in `composer.json`)
+- Composer 2
+- MySQL 8
+- Docker + Docker Compose (optional, recommended)
+
+## Quick start with Docker
+
+```bash
+cp .env.example .env
+docker-compose up -d --build
+docker-compose exec app php artisan key:generate
+docker-compose exec app php artisan jwt:secret
+docker-compose exec app php artisan db:seed
+```
+
+The API is now at **http://localhost:8080/api/v1**.
+
+- The app container runs Apache on host port `${APP_PORT}` (default `8080`) → container port 80.
+- MySQL is exposed on host port `${DB_HOST_PORT}` (default `3307`, since 3306 is often already used) and reachable inside Compose as `db:3306`. Both host ports are configured in `.env`.
+- `php artisan migrate --force` runs automatically when the app container starts. Seeding is a one-time manual step.
+- Source code is bind-mounted; installed Composer packages live in a named `vendor` volume.
+
+Useful commands:
+
+```bash
+docker-compose logs -f app
+docker-compose exec app php artisan test
+docker-compose down          # containers removed, database volume kept
+docker-compose down -v       # also removes the database volume
+```
+
+## Local Apache vhost (without Docker)
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan jwt:secret
+# Set DB_HOST=127.0.0.1 and APP_URL=http://family-tree-api in .env
+php artisan migrate --seed
+```
+
+An example vhost is provided in `family-tree-api.vhost.conf`. It points `DocumentRoot` at `public/`, enables `.htaccess` rewrites, and forwards the `Authorization` header:
+
+```bash
+sudo cp family-tree-api.vhost.conf /etc/apache2/sites-available/family-tree-api.conf
+echo "127.0.0.1 family-tree-api" | sudo tee -a /etc/hosts
+sudo a2enmod rewrite
+sudo a2ensite family-tree-api
+sudo systemctl reload apache2
+```
+
+Then use **http://family-tree-api/api/v1**.
+
+> If you hit a 500 on the first request, make sure `storage/` and `bootstrap/cache/` are writable by the web server:
+> `sudo chown -R $USER:www-data storage bootstrap/cache && chmod -R ug+rwX storage bootstrap/cache`.
+
+## Frontend / CORS (LAN access)
+
+The frontend (`https://personal-expense.abdullah-alaswad.link`) calls this API directly by your home-server LAN IP (e.g. `http://192.168.1.50:8080`). Configure:
+
+```env
+APP_URL=http://192.168.1.50:8080
+CORS_ALLOWED_ORIGINS=https://personal-expense.abdullah-alaswad.link
+TRUSTED_PROXIES=
+```
+
+- `CORS_ALLOWED_ORIGINS` is the **frontend page origin** (scheme + host, where the browser loads the app from), not the API IP. Multiple origins can be comma-separated. `*` allows any origin (development only).
+- `APP_URL` is the API's own canonical URL (the LAN address the frontend calls); it is used for generated absolute links and does not restrict which hosts are accepted.
+- `TRUSTED_PROXIES` is only needed when a reverse proxy terminates TLS in front of the app.
+
+> **Mixed content:** a page served over `https://` cannot call an `http://` LAN IP — browsers block it. For this to work, either serve the API over HTTPS on the LAN (self-signed/reverse proxy) or access the frontend over HTTP on the LAN as well. Confirm which applies in your setup.
+
+Restart the app/container after changing these values.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_NAME`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | Standard Laravel app settings. `APP_URL` must match the URL you call (include `APP_PORT` for Docker). |
+| `APP_PORT`, `DB_HOST_PORT` | Host ports mapped by Docker Compose to the app (80) and MySQL (3306). Defaults: `8080` and `3307`. |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins allowed by CORS. `*` allows all (development only). |
+| `TRUSTED_PROXIES` | Comma-separated proxy IPs/CIDRs (or `*`) whose forwarded headers are trusted. Empty when accessed directly. |
+| `APP_MEMORY_LIMIT`, `DB_MEMORY_LIMIT` | Maximum memory for the app and MySQL containers. Defaults: `256M` and `512M`. |
+| `APP_KEY` | Laravel encryption key — generate with `php artisan key:generate`. |
+| `JWT_SECRET` | HMAC secret used to sign JWTs — generate with `php artisan jwt:secret`. Never commit it. |
+| `JWT_TTL` | Token lifetime in minutes (default `60`). |
+| `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | MySQL connection. Use `DB_HOST=db` inside Docker, `127.0.0.1` on the host. |
+| `DB_ROOT_PASSWORD` | MySQL root password used only by the Docker Compose database service. |
+| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | Kept `array`/`sync`: no persistence, no extra tables. |
+| `LOG_CHANNEL`, `LOG_LEVEL`, `BCRYPT_ROUNDS` | Logging and hashing settings. |
+
+## API endpoints
+
+All endpoints are prefixed with `/api/v1`. Everything except `register` and `login` requires `Authorization: Bearer <token>`.
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| POST | `/register` | public | Create an unassigned `basic` admin. |
+| POST | `/login` | public | Exchange email/password for a JWT. |
+| POST | `/logout` | authenticated | Stateless logout; client discards the token. |
+| GET | `/me` | authenticated | Current admin. |
+| GET/POST | `/families` | list: scoped / create: `super` | List owned/assigned families; super creates a family they own. |
+| GET/PUT/DELETE | `/families/{family}` | scoped (update/delete: owner only) | Manage a family. |
+| GET | `/families/{family}/tree` | scoped | Nested persons (roots with children). |
+| GET/POST | `/persons` | scoped | List or create persons in an allowed family. |
+| GET/PUT/DELETE | `/persons/{person}` | scoped | Manage a person. |
+| GET/POST | `/users` | `super` | List/create admins in the super's families. |
+| GET/PUT/DELETE | `/users/{user}` | `super`, scoped | Manage an admin. A super cannot delete themselves or another super. |
+
+Example:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"super@example.com","password":"password"}' | php -r 'echo json_decode(stream_get_contents(STDIN), true)["token"];')
+
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/families
+```
+
+The seeder creates `super@example.com` (owns "Doe Family"), `admin@example.com` (assigned to it), a second super/family to demonstrate isolation, and sample persons. Password for all seeded users: `password`.
+
+## Tests
+
+```bash
+php artisan test
+```
+
+44 PHPUnit feature tests cover authentication, CORS headers, family isolation, role denials, validation, policy matrices, and the family tree endpoint.
+
+> Tests use the database configured in `.env` and run `migrate:fresh` on it — **do not run them against a database holding data you want to keep**.

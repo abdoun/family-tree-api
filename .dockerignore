@@ -1,0 +1,16 @@
+.git
+.env
+vendor
+node_modules
+storage/logs/*.log
+storage/framework/views/*
+storage/framework/cache/data/*
+.phpunit.result.cache
+.agents
+.claude
+.mcp.json
+opencode.json
+boost.json
+AGENTS.md
+CLAUDE.md
+family-tree-api.vhost.conf.bak

@@ -89,6 +89,18 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.email', $user->email);
     }
 
+    public function test_cors_returns_the_allowed_origin_header_for_a_configured_origin(): void
+    {
+        config(['cors.allowed_origins' => ['https://app.example.com']]);
+
+        $this->withHeaders([
+            'Origin' => 'https://app.example.com',
+            'Accept' => 'application/json',
+        ])->getJson('/api/v1/me')
+            ->assertUnauthorized()
+            ->assertHeader('Access-Control-Allow-Origin', 'https://app.example.com');
+    }
+
     public function test_protected_endpoints_return_401_without_a_token(): void
     {
         $this->getJson('/api/v1/me')->assertUnauthorized();

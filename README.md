@@ -71,21 +71,26 @@ Then use **http://family-tree-api/api/v1**.
 > If you hit a 500 on the first request, make sure `storage/` and `bootstrap/cache/` are writable by the web server:
 > `sudo chown -R $USER:www-data storage bootstrap/cache && chmod -R ug+rwX storage bootstrap/cache`.
 
-## Frontend / CORS (LAN access)
+## Frontend / CORS
 
-The frontend (`https://personal-expense.abdullah-alaswad.link`) calls this API directly by your home-server LAN IP (e.g. `http://192.168.1.50:8080`). Configure:
+The frontend calls this API by its reachable address (LAN IP, Tailscale host, or subdomain). Configure for your setup:
 
 ```env
+# The API's own canonical URL (used for generated links)
 APP_URL=http://192.168.1.50:8080
+
+# Frontend origin(s) that call the API (comma-separated)
 CORS_ALLOWED_ORIGINS=https://personal-expense.abdullah-alaswad.link
+
+# Only when a reverse proxy terminates TLS in front of the app
 TRUSTED_PROXIES=
 ```
 
-- `CORS_ALLOWED_ORIGINS` is the **frontend page origin** (scheme + host, where the browser loads the app from), not the API IP. Multiple origins can be comma-separated. `*` allows any origin (development only).
-- `APP_URL` is the API's own canonical URL (the LAN address the frontend calls); it is used for generated absolute links and does not restrict which hosts are accepted.
-- `TRUSTED_PROXIES` is only needed when a reverse proxy terminates TLS in front of the app.
+- `APP_URL` can be a LAN IP (`http://192.168.1.50:8080`), a Tailscale address (`http://myhost.tailnet.ts.net:8080`), or a public subdomain (`https://api.example.com`). It does not restrict which hosts are accepted.
+- `CORS_ALLOWED_ORIGINS` must contain the **frontend page origin(s)** (scheme + host + port, where the browser loads the app from), not the API address. Use `*` only for development.
+- `TRUSTED_PROXIES` is needed when a reverse proxy/TLS terminator sits in front of the app (set IPs/CIDRs, or `*` only when proxy IPs are unknown).
 
-> **Mixed content:** a page served over `https://` cannot call an `http://` LAN IP — browsers block it. For this to work, either serve the API over HTTPS on the LAN (self-signed/reverse proxy) or access the frontend over HTTP on the LAN as well. Confirm which applies in your setup.
+> **Mixed content:** an `https://` frontend cannot call an `http://` API (LAN/Tailscale) — browsers block it. If the frontend is served over HTTPS, expose the API over HTTPS too (or load the frontend over HTTP on the same network).
 
 Restart the app/container after changing these values.
 

@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-    mem_limit: ${DB_MEMORY_LIMIT:-512m}
+    mem_limit: 512m
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p${DB_ROOT_PASSWORD:-rootsecret}"]
       interval: 10s

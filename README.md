@@ -31,6 +31,7 @@ docker compose run --rm --no-deps app php artisan jwt:secret --show
 # Paste the printed APP_KEY and JWT_SECRET values into .env, then:
 
 docker compose up -d
+docker compose ps        # wait until db is healthy and app is up
 docker compose exec app php artisan db:seed
 ```
 

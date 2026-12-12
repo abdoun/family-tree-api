@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\EncryptedAttribute;
 use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,10 +40,13 @@ class Person extends Model
             'family_id' => 'integer',
             'parent_id' => 'integer',
             'created_by' => 'integer',
+            'name' => EncryptedAttribute::class,
             'gender' => 'string',
             'status' => 'boolean',
-            'born_date' => 'date',
-            'died_date' => 'date',
+            'born_date' => EncryptedAttribute::class,
+            'died_date' => EncryptedAttribute::class,
+            'spouse_name' => EncryptedAttribute::class,
+            'notes' => EncryptedAttribute::class,
         ];
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\DataEncrypter;
+use App\EncryptedAttribute;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -20,6 +22,18 @@ class User extends Authenticatable implements JWTSubject
     use HasFactory, Notifiable;
 
     /**
+     * Keep the login lookup hash in sync with the encrypted email.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if ($user->isDirty('email')) {
+                $user->email_hash = app(DataEncrypter::class)->hash((string) $user->email);
+            }
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -27,6 +41,8 @@ class User extends Authenticatable implements JWTSubject
     protected function casts(): array
     {
         return [
+            'name' => EncryptedAttribute::class,
+            'email' => EncryptedAttribute::class,
             'password' => 'hashed',
             'family_id' => 'integer',
             'is_active' => 'boolean',

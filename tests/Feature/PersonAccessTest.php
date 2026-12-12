@@ -68,11 +68,10 @@ class PersonAccessTest extends TestCase
             ->assertJsonPath('data.family_id', $family->id)
             ->assertJsonPath('data.created_by', $editor->id);
 
-        $this->assertDatabaseHas('persons', [
-            'name' => 'Baby Doe',
-            'family_id' => $family->id,
-            'created_by' => $editor->id,
-        ]);
+        $created = Person::findOrFail($response->json('data.id'));
+        $this->assertSame('Baby Doe', $created->name);
+        $this->assertSame($family->id, $created->family_id);
+        $this->assertSame($editor->id, $created->created_by);
     }
 
     public function test_cannot_create_a_person_in_another_family_returns_404(): void
@@ -86,7 +85,7 @@ class PersonAccessTest extends TestCase
             'gender' => 'm',
         ])->assertNotFound();
 
-        $this->assertDatabaseMissing('persons', ['name' => 'Intruder']);
+        $this->assertFalse(Person::all()->contains(fn (Person $item): bool => $item->name === 'Intruder'));
     }
 
     public function test_rejects_parent_from_another_family_with_422(): void
@@ -111,7 +110,7 @@ class PersonAccessTest extends TestCase
         $this->putJson("/api/v1/persons/{$otherPerson->id}", ['name' => 'Hijacked'])
             ->assertNotFound();
 
-        $this->assertDatabaseHas('persons', ['id' => $otherPerson->id, 'name' => $otherPerson->name]);
+        $this->assertSame($otherPerson->name, $otherPerson->fresh()->name);
     }
 
     public function test_cannot_delete_person_from_another_family_returns_404(): void
@@ -162,9 +161,9 @@ class PersonAccessTest extends TestCase
         $this->putJson("/api/v1/persons/{$person->id}", ['name' => 'Changed'])->assertForbidden();
         $this->deleteJson("/api/v1/persons/{$person->id}")->assertForbidden();
 
-        $this->assertDatabaseMissing('persons', ['name' => 'Blocked']);
+        $this->assertFalse(Person::all()->contains(fn (Person $item): bool => $item->name === 'Blocked'));
         $this->assertModelExists($person);
-        $this->assertDatabaseHas('persons', ['id' => $person->id, 'name' => $person->name]);
+        $this->assertSame($person->name, $person->fresh()->name);
     }
 
     public function test_reader_cannot_access_persons_from_another_family(): void

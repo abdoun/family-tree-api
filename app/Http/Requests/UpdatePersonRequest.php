@@ -61,12 +61,8 @@ class UpdatePersonRequest extends FormRequest
                     }
                 }
 
-                $bornDate = $this->has('born_date')
-                    ? $this->input('born_date')
-                    : $person->born_date?->toDateString();
-                $diedDate = $this->has('died_date')
-                    ? $this->input('died_date')
-                    : $person->died_date?->toDateString();
+                $bornDate = $this->has('born_date') ? $this->input('born_date') : $person->born_date;
+                $diedDate = $this->has('died_date') ? $this->input('died_date') : $person->died_date;
 
                 if ($bornDate && $diedDate && $diedDate < $bornDate) {
                     $validator->errors()->add('died_date', 'The died date must be after or equal to the born date.');

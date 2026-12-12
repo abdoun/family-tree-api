@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\DataEncrypter;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateUserRequest extends FormRequest
@@ -19,12 +19,9 @@ class UpdateUserRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var User $target */
-        $target = $this->route('user');
-
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($target)],
+            'email' => ['sometimes', 'required', 'email', 'max:255'],
             'password' => ['sometimes', 'required', 'string', 'min:8', 'confirmed'],
             'role' => ['sometimes', 'string', 'in:editor,reader'],
             'family_id' => ['sometimes', 'nullable', 'integer', 'exists:families,id'],
@@ -39,6 +36,21 @@ class UpdateUserRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                /** @var User $target */
+                $target = $this->route('user');
+
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if ($this->filled('email')) {
+                    $emailHash = app(DataEncrypter::class)->hash((string) $this->input('email'));
+
+                    if (User::where('email_hash', $emailHash)->whereKeyNot($target->id)->exists()) {
+                        $validator->errors()->add('email', 'The email has already been taken.');
+                    }
+                }
+
                 if ($validator->errors()->isNotEmpty() || ! $this->filled('family_id')) {
                     return;
                 }

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 
 class PersonResource extends JsonResource
 {
@@ -21,8 +22,8 @@ class PersonResource extends JsonResource
             'name' => $this->name,
             'gender' => $this->gender,
             'status' => $this->status,
-            'born_date' => $this->born_date?->toDateString(),
-            'died_date' => $this->died_date?->toDateString(),
+            'born_date' => filled($this->born_date) ? Carbon::parse($this->born_date)->toDateString() : null,
+            'died_date' => filled($this->died_date) ? Carbon::parse($this->died_date)->toDateString() : null,
             'spouse_name' => $this->spouse_name,
             'notes' => $this->notes,
             'created_by' => $this->created_by,

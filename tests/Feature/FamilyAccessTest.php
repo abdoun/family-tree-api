@@ -82,7 +82,7 @@ class FamilyAccessTest extends TestCase
         $this->postJson('/api/v1/families', ['name' => 'Unauthorized Family'])
             ->assertForbidden();
 
-        $this->assertDatabaseMissing('families', ['name' => 'Unauthorized Family']);
+        $this->assertFalse(Family::all()->contains(fn (Family $item): bool => $item->name === 'Unauthorized Family'));
     }
 
     public function test_editor_cannot_update_a_family_returns_403(): void
@@ -93,7 +93,7 @@ class FamilyAccessTest extends TestCase
         $this->putJson("/api/v1/families/{$family->id}", ['name' => 'Renamed'])
             ->assertForbidden();
 
-        $this->assertDatabaseHas('families', ['id' => $family->id, 'name' => $family->name]);
+        $this->assertSame($family->name, $family->fresh()->name);
     }
 
     public function test_super_admin_creates_a_family_owned_by_themselves(): void
@@ -110,7 +110,9 @@ class FamilyAccessTest extends TestCase
             ->assertJsonPath('data.name', 'New Family')
             ->assertJsonPath('data.owner_id', $super->id);
 
-        $this->assertDatabaseHas('families', ['name' => 'New Family', 'owner_id' => $super->id]);
+        $created = Family::findOrFail($response->json('data.id'));
+        $this->assertSame('New Family', $created->name);
+        $this->assertSame($super->id, $created->owner_id);
     }
 
     public function test_tree_contains_only_persons_from_the_requested_allowed_family(): void

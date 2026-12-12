@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\EncryptedAttribute;
 use Database\Factories\FamilyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,7 +23,11 @@ class Family extends Model
      */
     protected function casts(): array
     {
-        return ['owner_id' => 'integer'];
+        return [
+            'name' => EncryptedAttribute::class,
+            'description' => EncryptedAttribute::class,
+            'owner_id' => 'integer',
+        ];
     }
 
     public function owner(): BelongsTo

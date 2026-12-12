@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\DataEncrypter;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\UserResource;
@@ -9,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -28,24 +30,15 @@ class AuthController extends Controller
         $credentials = $request->validated();
 
         /** @var User|null $user */
-        $user = User::where('email', $credentials['email'])->first();
+        $user = User::where('email_hash', app(DataEncrypter::class)->hash($credentials['email']))->first();
 
-        if (! $user || ! $user->is_active) {
+        if (! $user || ! $user->is_active || ! Hash::check($credentials['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
 
-        $token = Auth::guard('api')->attempt([
-            'email' => $credentials['email'],
-            'password' => $credentials['password'],
-        ]);
-
-        if (! $token) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
-            ]);
-        }
+        $token = Auth::guard('api')->fromUser($user);
 
         return response()->json([
             'token' => $token,

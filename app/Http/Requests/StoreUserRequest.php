@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\DataEncrypter;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -19,7 +21,7 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['sometimes', 'string', 'in:editor,reader'],
             'family_id' => ['required', 'integer', 'exists:families,id'],
@@ -34,6 +36,14 @@ class StoreUserRequest extends FormRequest
         return [
             function (Validator $validator): void {
                 if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $emailHash = app(DataEncrypter::class)->hash((string) $this->input('email'));
+
+                if (User::where('email_hash', $emailHash)->exists()) {
+                    $validator->errors()->add('email', 'The email has already been taken.');
+
                     return;
                 }
 

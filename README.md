@@ -12,6 +12,14 @@ A small REST API for family trees. Authentication is stateless JWT (`tymon/jwt-a
 
 Every list query and every record action is scoped to `User::allowedFamilyIds()`. Cross-family record access returns **404** (so an admin cannot confirm another family exists); insufficient role returns **403**. Family deletion cascades persons; detaching a family sets its admins' `family_id` to `null`.
 
+## Data encryption
+
+Personal text fields are stored encrypted (AES-256-CBC, keyed by `DATA_ENCRYPTION_KEY`) and decrypted transparently when returned by the API. This covers user names/emails, family names/descriptions, and person names, spouse names, dates, and notes. Encrypted columns are display-only: they cannot be searched, sorted, or filtered in SQL.
+
+Because login needs an email lookup, a one-way HMAC index (`users.email_hash`) is kept alongside the encrypted email; it cannot reveal the email itself. `gender`, `status`, IDs, and foreign keys are left unencrypted.
+
+Back up `DATA_ENCRYPTION_KEY` securely — without it the stored personal data cannot be decrypted.
+
 ## Requirements
 
 - PHP **8.4.28** (pinned exactly in `composer.json`)
@@ -27,11 +35,13 @@ cp .env.example .env
 # Generate secrets and set them in .env:
 APP_KEY="base64:$(openssl rand -base64 32)"
 JWT_SECRET="$(openssl rand -hex 32)"
+DATA_KEY="base64:$(openssl rand -base64 32)"
 DB_PASS="$(openssl rand -hex 16)"
 DB_ROOT_PASS="$(openssl rand -hex 16)"
 sed -i \
   -e "s|^APP_KEY=.*|APP_KEY=${APP_KEY}|" \
   -e "s|^JWT_SECRET=.*|JWT_SECRET=${JWT_SECRET}|" \
+  -e "s|^DATA_ENCRYPTION_KEY=.*|DATA_ENCRYPTION_KEY=${DATA_KEY}|" \
   -e "s|^DB_PASSWORD=.*|DB_PASSWORD=${DB_PASS}|" \
   -e "s|^DB_ROOT_PASSWORD=.*|DB_ROOT_PASSWORD=${DB_ROOT_PASS}|" \
   .env
@@ -117,6 +127,7 @@ Restart the app/container after changing these values.
 | `TRUSTED_PROXIES` | Comma-separated proxy IPs/CIDRs (or `*`) whose forwarded headers are trusted. Empty when accessed directly. |
 | `APP_KEY` | Laravel encryption key — generate with `php artisan key:generate`. |
 | `JWT_SECRET` | HMAC secret used to sign JWTs — generate with `php artisan jwt:secret`. Never commit it. |
+| `DATA_ENCRYPTION_KEY` | Base64 32-byte key for reversible encryption of personal data. Generate with `echo "base64:$(openssl rand -base64 32)"`. Back it up — losing it makes stored data unreadable. |
 | `JWT_TTL` | Token lifetime in minutes (default `60`). |
 | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | MySQL connection. Use `DB_HOST=db` inside Docker, `127.0.0.1` on the host. |
 | `DB_ROOT_PASSWORD` | MySQL root password used only by the Docker Compose database service. |
@@ -159,6 +170,6 @@ The seeder creates `super@example.com` (owns "Doe Family"), `admin@example.com` 
 php artisan test
 ```
 
-49 PHPUnit feature tests cover authentication, CORS headers, family isolation, role denials, reader read-only access, validation, policy matrices, and the family tree endpoint.
+50 PHPUnit feature tests cover authentication, encryption at rest, CORS headers, family isolation, role denials, reader read-only access, validation, policy matrices, and the family tree endpoint.
 
 > Tests use the database configured in `.env` and run `migrate:fresh` on it — **do not run them against a database holding data you want to keep**.

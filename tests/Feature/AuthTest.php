@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\DataEncrypter;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -25,8 +27,33 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.role', 'editor')
             ->assertJsonPath('data.family_id', null);
 
-        $this->assertDatabaseHas('users', ['email' => 'jane@example.com', 'role' => 'editor']);
-        $this->assertSame([], User::where('email', 'jane@example.com')->firstOrFail()->allowedFamilyIds());
+        $user = User::where('role', 'editor')->whereNull('family_id')->firstOrFail();
+        $this->assertSame('jane@example.com', $user->email);
+        $this->assertSame([], $user->allowedFamilyIds());
+    }
+
+    public function test_personal_data_is_stored_encrypted_and_returned_decrypted(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Secret Name',
+            'email' => 'secret@example.com',
+        ]);
+
+        $row = DB::table('users')->find($user->id);
+
+        $this->assertNotSame('Secret Name', $row->name);
+        $this->assertNotSame('secret@example.com', $row->email);
+        $this->assertSame(
+            app(DataEncrypter::class)->hash('secret@example.com'),
+            $row->email_hash,
+        );
+
+        $this->authenticate($user);
+
+        $this->getJson('/api/v1/me')
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Secret Name')
+            ->assertJsonPath('data.email', 'secret@example.com');
     }
 
     public function test_login_returns_a_jwt_for_an_active_admin(): void

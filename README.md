@@ -22,7 +22,7 @@ Back up `DATA_ENCRYPTION_KEY` securely — without it the stored personal data c
 
 ## Requirements
 
-- PHP **8.4.28** (pinned exactly in `composer.json`)
+- PHP **8.4.29** (pinned exactly in `composer.json`)
 - Composer 2
 - MySQL 8
 - Docker + Docker Compose (optional, recommended)

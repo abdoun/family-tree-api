@@ -1,4 +1,4 @@
-FROM php:8.4.28-apache
+FROM php:8.4.29-apache
 
 # PHP extensions required by Laravel 13 and the JWT package.
 RUN apt-get update && apt-get install -y --no-install-recommends \

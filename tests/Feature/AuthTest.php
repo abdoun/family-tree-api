@@ -19,6 +19,7 @@ class AuthTest extends TestCase
             'email' => 'jane@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
+            ...$this->solveCaptcha(),
         ];
 
         $response = $this->postJson('/api/v1/register', $payload);
@@ -63,6 +64,7 @@ class AuthTest extends TestCase
         $response = $this->postJson('/api/v1/login', [
             'email' => 'active@example.com',
             'password' => 'password',
+            ...$this->solveCaptcha(),
         ]);
 
         $response->assertOk()
@@ -80,6 +82,7 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/login', [
             'email' => 'valid@example.com',
             'password' => 'wrong-password',
+            ...$this->solveCaptcha(),
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('email')
             ->assertJsonPath('errors.email.0', 'The provided credentials are incorrect.');
@@ -92,6 +95,7 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/login', [
             'email' => 'inactive@example.com',
             'password' => 'password',
+            ...$this->solveCaptcha(),
         ])->assertUnprocessable()
             ->assertJsonPath('errors.email.0', 'The provided credentials are incorrect.');
     }

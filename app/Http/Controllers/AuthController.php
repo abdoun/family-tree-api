@@ -17,8 +17,12 @@ class AuthController extends Controller
 {
     public function register(RegisterRequest $request): JsonResponse
     {
+        $data = $request->validated();
+
         $user = User::create([
-            ...$request->validated(),
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['password'],
             'role' => 'editor',
         ]);
 

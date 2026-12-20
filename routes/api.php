@@ -15,6 +15,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:api')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
+        Route::delete('/me', [AuthController::class, 'destroy']);
 
         Route::get('/families/{family}/tree', [FamilyController::class, 'tree']);
 

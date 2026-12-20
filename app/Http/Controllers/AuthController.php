@@ -65,4 +65,31 @@ class AuthController extends Controller
         // JWTs are stateless: the client simply discards the token.
         return response()->json(['message' => 'Logged out successfully.']);
     }
+
+    /**
+     * Delete the authenticated user's own account.
+     *
+     * The persons they created keep existing with created_by set to null
+     * (nullOnDelete). Super admins must delete the families they own first,
+     * since deleting them would cascade to every person in those families.
+     */
+    public function destroy(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $request->validate([
+            'password' => ['required', 'current_password:api'],
+        ]);
+
+        if ($user->isSuper() && $user->ownedFamilies()->exists()) {
+            throw ValidationException::withMessages([
+                'account' => ['Delete the families you own before deleting your account.'],
+            ]);
+        }
+
+        $user->delete();
+
+        return response()->json(['message' => 'Account deleted successfully.']);
+    }
 }

@@ -12,8 +12,27 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_register_creates_an_unassigned_editor_and_returns_201(): void
+    public function test_the_first_registered_account_becomes_super_admin(): void
     {
+        $payload = [
+            'name' => 'First User',
+            'email' => 'first@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            ...$this->solveCaptcha(),
+        ];
+
+        $response = $this->postJson('/api/v1/register', $payload);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.role', 'super')
+            ->assertJsonPath('data.family_id', null);
+    }
+
+    public function test_register_after_the_first_account_creates_an_unassigned_editor(): void
+    {
+        User::factory()->super()->create();
+
         $payload = [
             'name' => 'Jane Doe',
             'email' => 'jane@example.com',

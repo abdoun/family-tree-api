@@ -19,15 +19,13 @@ class AuthController extends Controller
     {
         $data = $request->validated();
 
-        // Bootstrap: the first account becomes the super admin so a fresh
-        // installation can be set up without seeding. Later signups are editors.
-        $role = User::query()->exists() ? 'editor' : 'super';
-
+        // Self-signup creates an owner account (super). The owner can then create
+        // editor/reader accounts that belong to their families.
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'],
-            'role' => $role,
+            'role' => 'super',
         ]);
 
         return (new UserResource($user))->response()->setStatusCode(201);

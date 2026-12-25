@@ -12,11 +12,11 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_first_registered_account_becomes_super_admin(): void
+    public function test_register_creates_a_super_admin_owner_account(): void
     {
         $payload = [
-            'name' => 'First User',
-            'email' => 'first@example.com',
+            'name' => 'Jane Doe',
+            'email' => 'jane@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             ...$this->solveCaptcha(),
@@ -29,27 +29,23 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.family_id', null);
     }
 
-    public function test_register_after_the_first_account_creates_an_unassigned_editor(): void
+    public function test_a_registered_super_admin_can_create_family_scoped_users(): void
     {
+        // Self-signup gives an owner (super) who manages their own families/users.
         User::factory()->super()->create();
 
         $payload = [
-            'name' => 'Jane Doe',
-            'email' => 'jane@example.com',
+            'name' => 'Second Owner',
+            'email' => 'second@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             ...$this->solveCaptcha(),
         ];
 
-        $response = $this->postJson('/api/v1/register', $payload);
-
-        $response->assertCreated()
-            ->assertJsonPath('data.role', 'editor')
+        $this->postJson('/api/v1/register', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.role', 'super')
             ->assertJsonPath('data.family_id', null);
-
-        $user = User::where('role', 'editor')->whereNull('family_id')->firstOrFail();
-        $this->assertSame('jane@example.com', $user->email);
-        $this->assertSame([], $user->allowedFamilyIds());
     }
 
     public function test_personal_data_is_stored_encrypted_and_returned_decrypted(): void

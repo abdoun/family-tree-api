@@ -100,6 +100,7 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/login', [
             'email' => 'active@example.com',
             'password' => 'password',
+            ...$this->solveCaptcha(),
         ])->assertOk();
 
         $this->assertEquals(now()->toDateTimeString(), $user->fresh()->last_login_at?->toDateTimeString());
@@ -112,6 +113,7 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/login', [
             'email' => 'active@example.com',
             'password' => 'wrong-password',
+            ...$this->solveCaptcha(),
         ])->assertUnprocessable();
 
         $this->assertNull($user->fresh()->last_login_at);

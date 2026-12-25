@@ -56,12 +56,15 @@ The API is now at **http://localhost:8080/api/v1** (or your `APP_PORT`).
 - MySQL is internal to the Compose network (`db:3306`) and not published to the host.
 - `php artisan migrate --force` runs automatically when the app container starts. Seeding is a one-time manual step.
 - The image contains the app code (no source bind-mount). After code changes, rebuild with `docker compose up -d --build`.
+- A `scheduler` service runs `php artisan schedule:work` for due scheduled tasks (e.g. inactive-super cleanup).
 
 Useful commands:
 
 ```bash
 docker compose logs -f app
+docker compose logs -f scheduler
 docker compose exec app php artisan migrate:status
+docker compose exec app php artisan users:prune-inactive-supers --dry-run
 docker compose down          # containers removed, database volume kept
 docker compose down -v       # also removes the database volume
 ```
@@ -164,12 +167,19 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/families
 
 The seeder creates `super@example.com` (owns "Doe Family"), `admin@example.com` (assigned to it), a second super/family to demonstrate isolation, and sample persons. Password for all seeded users: `password`.
 
+## Maintenance
+
+- `last_login_at` is recorded on each successful login.
+- `users:prune-inactive-supers` removes super users who have not logged in for 90 days (or never logged in and were created more than 90 days ago). Use `--days=` to change the threshold and `--dry-run` to preview.
+- The command is scheduled daily via `routes/console.php`; the Docker `scheduler` service runs it. On a non-Docker server, add `* * * * * php artisan schedule:run` to cron.
+- **Destructive:** deleting a super owner cascades to their owned families and all persons in those families (database FK cascades). Review with `--dry-run` before enabling in production.
+
 ## Tests
 
 ```bash
 php artisan test
 ```
 
-50 PHPUnit feature tests cover authentication, encryption at rest, CORS headers, family isolation, role denials, reader read-only access, validation, policy matrices, and the family tree endpoint.
+58 PHPUnit feature tests cover authentication, encryption at rest, CORS headers, family isolation, role denials, reader read-only access, validation, policy matrices, the family tree endpoint, and inactive-super pruning.
 
 > Tests use the database configured in `.env` and run `migrate:fresh` on it — **do not run them against a database holding data you want to keep**.

@@ -90,6 +90,33 @@ class AuthTest extends TestCase
         $this->assertCount(3, explode('.', $response->json('token')));
     }
 
+    public function test_login_records_last_login_at_for_a_successful_login(): void
+    {
+        $this->freezeTime();
+
+        $user = User::factory()->create(['email' => 'active@example.com']);
+        $this->assertNull($user->last_login_at);
+
+        $this->postJson('/api/v1/login', [
+            'email' => 'active@example.com',
+            'password' => 'password',
+        ])->assertOk();
+
+        $this->assertEquals(now()->toDateTimeString(), $user->fresh()->last_login_at?->toDateTimeString());
+    }
+
+    public function test_failed_login_does_not_record_last_login_at(): void
+    {
+        $user = User::factory()->create(['email' => 'active@example.com']);
+
+        $this->postJson('/api/v1/login', [
+            'email' => 'active@example.com',
+            'password' => 'wrong-password',
+        ])->assertUnprocessable();
+
+        $this->assertNull($user->fresh()->last_login_at);
+    }
+
     public function test_login_returns_422_for_invalid_credentials(): void
     {
         User::factory()->create(['email' => 'valid@example.com']);

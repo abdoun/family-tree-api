@@ -44,6 +44,8 @@ class AuthController extends Controller
             ]);
         }
 
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+
         $token = Auth::guard('api')->fromUser($user);
 
         return response()->json([

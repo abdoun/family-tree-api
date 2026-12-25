@@ -46,6 +46,7 @@ class User extends Authenticatable implements JWTSubject
             'password' => 'hashed',
             'family_id' => 'integer',
             'is_active' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
 

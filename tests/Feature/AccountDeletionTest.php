@@ -12,7 +12,7 @@ class AccountDeletionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_an_admin_can_delete_their_own_account_and_created_persons_are_unlinked(): void
+    public function test_an_editor_cannot_delete_their_own_account(): void
     {
         $super = User::factory()->super()->create();
         $family = Family::factory()->create(['owner_id' => $super->id]);
@@ -25,24 +25,35 @@ class AccountDeletionTest extends TestCase
         $this->authenticate($user);
 
         $this->deleteJson('/api/v1/me', ['password' => 'password'])
-            ->assertOk()
-            ->assertJsonPath('message', 'Account deleted successfully.');
+            ->assertForbidden();
 
-        $this->assertDatabaseMissing('users', ['id' => $user->id]);
-        $this->assertDatabaseHas('persons', ['id' => $person->id, 'created_by' => null]);
-        $this->assertDatabaseHas('families', ['id' => $family->id]);
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+        $this->assertDatabaseHas('persons', ['id' => $person->id, 'created_by' => $user->id]);
+    }
+
+    public function test_a_reader_cannot_delete_their_own_account(): void
+    {
+        $super = User::factory()->super()->create();
+        $family = Family::factory()->create(['owner_id' => $super->id]);
+        $user = User::factory()->create(['family_id' => $family->id, 'role' => 'reader']);
+
+        $this->authenticate($user);
+
+        $this->deleteJson('/api/v1/me', ['password' => 'password'])->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
     }
 
     public function test_deletion_requires_the_correct_password(): void
     {
-        $user = User::factory()->create();
-        $this->authenticate($user);
+        $super = User::factory()->super()->create();
+        $this->authenticate($super);
 
         $this->deleteJson('/api/v1/me', ['password' => 'wrong-password'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('password');
 
-        $this->assertDatabaseHas('users', ['id' => $user->id]);
+        $this->assertDatabaseHas('users', ['id' => $super->id]);
     }
 
     public function test_a_super_admin_owning_families_must_delete_them_first(): void
@@ -70,8 +81,8 @@ class AccountDeletionTest extends TestCase
 
     public function test_a_deleted_account_token_can_no_longer_authenticate(): void
     {
-        $user = User::factory()->create();
-        $token = \Illuminate\Support\Facades\Auth::guard('api')->login($user);
+        $super = User::factory()->super()->create();
+        $token = \Illuminate\Support\Facades\Auth::guard('api')->login($super);
 
         $this->withToken($token)->deleteJson('/api/v1/me', ['password' => 'password'])->assertOk();
 

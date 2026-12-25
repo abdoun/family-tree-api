@@ -73,20 +73,25 @@ class AuthController extends Controller
     /**
      * Delete the authenticated user's own account.
      *
-     * The persons they created keep existing with created_by set to null
-     * (nullOnDelete). Super admins must delete the families they own first,
-     * since deleting them would cascade to every person in those families.
+     * Only super (owner) users may delete their own account. Editors/readers
+     * must be removed by their super admin. Super admins must delete the
+     * families they own first, since deleting them would cascade to every
+     * person in those families.
      */
     public function destroy(Request $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
+        if (! $user->isSuper()) {
+            abort(403, 'Only super admins can delete accounts.');
+        }
+
         $request->validate([
             'password' => ['required', 'current_password:api'],
         ]);
 
-        if ($user->isSuper() && $user->ownedFamilies()->exists()) {
+        if ($user->ownedFamilies()->exists()) {
             throw ValidationException::withMessages([
                 'account' => ['Delete the families you own before deleting your account.'],
             ]);

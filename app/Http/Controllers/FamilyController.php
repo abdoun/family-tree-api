@@ -72,7 +72,11 @@ class FamilyController extends Controller
     {
         $this->authorize('view', $family);
 
-        $persons = $family->persons()->orderBy('name')->get();
+        $persons = $family->persons()
+            ->orderByRaw('born_date is null')
+            ->orderBy('born_date')
+            ->orderBy('name')
+            ->get();
         $personsByParent = $persons->groupBy(fn (Person $person): int => (int) ($person->parent_id ?? 0));
 
         $buildBranch = function (int $parentId) use (&$buildBranch, $personsByParent): Collection {

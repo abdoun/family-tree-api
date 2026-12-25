@@ -28,8 +28,9 @@ class PersonController extends Controller
             ->whereIn('family_id', $allowedFamilyIds)
             ->when($request->filled('family_id'), fn ($query) => $query->where('family_id', $request->integer('family_id')))
             ->with('parent')
-            ->latest()
-            ->orderByDesc('id')
+            ->orderByRaw('born_date is null')
+            ->orderBy('born_date')
+            ->orderBy('name')
             ->paginate();
 
         return PersonResource::collection($persons);

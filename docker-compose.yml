@@ -58,7 +58,7 @@ services:
       DB_DATABASE: "${DB_DATABASE}"
       DB_USERNAME: "${DB_USERNAME}"
       DB_PASSWORD: "${DB_PASSWORD}"
-    entrypoint: ["php", "artisan", "schedule:work"]
+    entrypoint: ["php", "artisan", "schedule:work", "--whisper"]
 
 volumes:
   db-data:

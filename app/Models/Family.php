@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'description', 'owner_id'])]
+#[Fillable(['name', 'description', 'owner_id', 'is_public'])]
 class Family extends Model
 {
     /** @use HasFactory<FamilyFactory> */
@@ -27,6 +27,7 @@ class Family extends Model
             'name' => EncryptedAttribute::class,
             'description' => EncryptedAttribute::class,
             'owner_id' => 'integer',
+            'is_public' => 'boolean',
         ];
     }
 

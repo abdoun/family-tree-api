@@ -12,6 +12,11 @@ Route::prefix('v1')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/captcha', [CaptchaController::class, 'show'])->middleware('throttle:30,1');
 
+    // Public read-only access to families explicitly published by their owner.
+    Route::get('/public/families', [FamilyController::class, 'publicIndex']);
+    Route::get('/public/families/{family}', [FamilyController::class, 'publicShow']);
+    Route::get('/public/families/{family}/tree', [FamilyController::class, 'publicTree']);
+
     Route::middleware('auth:api')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);

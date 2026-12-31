@@ -72,6 +72,38 @@ class FamilyController extends Controller
     {
         $this->authorize('view', $family);
 
+        return PersonResource::collection($this->buildTree($family));
+    }
+
+    public function publicIndex(): AnonymousResourceCollection
+    {
+        $families = Family::query()
+            ->where('is_public', true)
+            ->with('owner')
+            ->withCount('persons')
+            ->latest()
+            ->orderByDesc('id')
+            ->paginate();
+
+        return FamilyResource::collection($families);
+    }
+
+    public function publicShow(Family $family): FamilyResource
+    {
+        abort_unless($family->is_public, 404);
+
+        return new FamilyResource($family->load('owner')->loadCount('persons'));
+    }
+
+    public function publicTree(Family $family): AnonymousResourceCollection
+    {
+        abort_unless($family->is_public, 404);
+
+        return PersonResource::collection($this->buildTree($family));
+    }
+
+    private function buildTree(Family $family): Collection
+    {
         $persons = $family->persons()
             ->orderByRaw('born_date is null')
             ->orderBy('born_date')
@@ -90,6 +122,6 @@ class FamilyController extends Controller
                 ->values();
         };
 
-        return PersonResource::collection($buildBranch(0));
+        return $buildBranch(0);
     }
 }
